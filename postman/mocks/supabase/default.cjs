@@ -56,6 +56,11 @@ const server = createServer(async (req, res) => {
     if (body.email.startsWith('confirm-')) return send(200, { user: created });
     return send(200, session(created));
   }
+  if (path === '/auth/v1/resend') {
+    if (body.type !== 'signup' || !body.code_challenge || body.code_challenge_method !== 's256') return send(400, { msg: 'Invalid confirmation request' });
+    confirmationUser = users.get(body.email);
+    return send(200, {});
+  }
   if (path === '/auth/v1/token') {
     const grant = url.searchParams.get('grant_type');
     const found = grant === 'pkce' ? (body.code_verifier && (body.auth_code === 'github-code' ? userFor('github-oauth@test.local', 'GitHub typist') : body.auth_code === 'recovery-code' ? recoveryUser : body.auth_code === 'confirmation-code' ? confirmationUser : null))
