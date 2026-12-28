@@ -33,6 +33,10 @@ for (const file of readdirSync('backend/src').filter(name => name.endsWith('.ts'
   };
   visit(source);
 }
+for (const { path } of JSON.parse(read('vercel.json')).crons) {
+  assert.ok(existsSync(`.${path}.ts`), `Missing Vercel cron handler for ${path}`);
+  registered.add(`GET ${path}`);
+}
 const documented = new Set();
 const operationIds = new Set();
 for (const [path, item] of Object.entries(spec.paths)) {

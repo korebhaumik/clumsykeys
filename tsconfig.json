@@ -9,5 +9,5 @@
     "checkJs": true,
     "isolatedModules": true
   },
-  "include": ["shared/**/*.ts", "src/**/*.ts", "src/**/*.js", "src/**/*.svelte", "vite.config.ts"]
+  "include": ["api/**/*.ts", "shared/**/*.ts", "src/**/*.ts", "src/**/*.js", "src/**/*.svelte", "vite.config.ts"]
 }

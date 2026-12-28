@@ -1,5 +1,16 @@
 # Security audit
 
+### Daily monitoring scope
+
+The Vercel function requires a server-only cron bearer credential and never
+forwards it. It logs only booleans and a timestamp. The public Express database
+probe shares the API IP quota, bypasses caching and returns no profile values
+or upstream error details. As with public rankings, callers can initiate
+database reads within that quota. Local tests cover rejected cron calls,
+bounded reads, malformed and unavailable data, guest liveness and WebSocket
+connectivity using a modeled Supabase HTTP service. These tests do not verify
+hosted policies, schema currency or alert delivery.
+
 Full security review: **14 November 2026**, source baseline `22ab661` plus that
 review’s working-tree changes. Focused history UI verification: **14 November
 2026**, baseline `63c504d` plus the history redesign, chart colors, archived
@@ -737,22 +748,23 @@ targeted check. The hosted signup incident remains unverified.
 
 ## Current dependency advisories
 
-On **18 November 2026**, `pnpm audit --json` reported **0 critical, 1 high,
-1 moderate and 0 low**. Both findings are in development tooling.
-`pnpm audit --prod --json`
-reports **zero advisories** across 134 production/optional dependency records.
-This is a dependency-registry result, not an operating-system image scan.
+On **28 December 2026**, the production audit reported zero advisories.
+The unfiltered workspace audit reported two moderate development findings
+and no high or critical findings. These are registry checks, not image scans.
 
-| Package | Severity | Current advisory | Follow-up |
-| --- | --- | --- | --- |
-| `minimatch` 10.2.6 | Moderate | [Globparts amplification denial of service](https://github.com/advisories/GHSA-g3hv-75wg-m249), reported affected range `>=7.0.0 <11.0.1`. | Prefer a compatible parent-tool update; evaluate and test any major-version override. The registry reports a patch in `>=11.0.1`. |
-| `picomatch` 4.0.7 | High | [Repeated extglob denial of service](https://github.com/advisories/GHSA-fc5q-39xc-vjpf), reported affected range `<=4.0.7`. | The registry reports no patched release. Track the [upstream release issue](https://github.com/micromatch/picomatch/issues/247), then upgrade and remove the CI exception. |
+Engine.IO 6.6.13 addresses the [upgrade error](https://github.com/advisories/GHSA-v775-f652-7rv6)
+and [memory exhaustion](https://github.com/advisories/GHSA-c8pq-854x-25q2)
+advisories. Engine.IO client 6.6.9, Engine.IO server and Socket.IO adapter
+2.5.9 all resolve [ws](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)
+8.23.4. The development dependency fixes include Vite 8.3.7,
+cross-spawn 7.1.2 and postcss-selector-parser 7.2.1.
 
-CI first runs the production audit with no advisory exclusions. The workspace
-audit then excludes only `GHSA-fc5q-39xc-vjpf` while it remains unpatched and
-development-only. Both checks use the high severity threshold. The exception
-does not patch picomatch, and an unfiltered local audit still reports it.
-The moderate minimatch advisory remains open pending a compatible tooling update.
+CI runs both audits at the high threshold without exclusions. The unfiltered
+audit no longer reports the previous picomatch advisory for 4.0.7.
+Development tools still resolve minimatch 10.2.6, affected by
+[globparts amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249)
+and [escape matching](https://github.com/advisories/GHSA-c859-jr93-m5j4).
+Track compatible parent updates to minimatch 11.0.8 or later.
 
 ## Database controls and verification boundary
 

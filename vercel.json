@@ -4,6 +4,7 @@
   "installCommand": "npx --yes pnpm@12.18.0 install --frozen-lockfile",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "crons": [{ "path": "/api/cron/health", "schedule": "0 6 * * *" }],
   "headers": [
     {
       "source": "/(.*)",

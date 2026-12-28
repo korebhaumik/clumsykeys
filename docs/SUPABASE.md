@@ -5,6 +5,12 @@ setup guide; source and local fixture tests do not establish the current state
 of a hosted Supabase project. See [the security audit](SECURITY_AUDIT.md) for the
 latest verification and limits, and [deployment](DEPLOYMENT.md) for hosting.
 
+The [daily health check](DEPLOYMENT.md#daily-health-check) uses the existing
+backend credentials to select only `profiles.handle` with limit 1 and retries
+disabled. A missing column fails the check. Empty tables and null handles are
+valid. No seed data, new grants or migrations are required. The public backend
+route returns only an ok flag. The separate Auth probe uses the public key.
+
 Accounts are optional. Guest practice and the existing `#/login` room join flow
 remain available. `#/account` handles account access; `#/history` shows private
 practice and race history. `#/leaderboard` shows the public solo leaderboard;
