@@ -10,6 +10,9 @@ backend credentials to select only `profiles.handle` with limit 1 and retries
 disabled. A missing column fails the check. Empty tables and null handles are
 valid. No seed data, new grants or migrations are required. The public backend
 route returns only an ok flag. The separate Auth probe uses the public key.
+The leaderboard check exercises the existing read_solo_leaderboard RPC
+through the anonymous Express route. It needs at least one ranked English
+30-second prose result, independently of the profiles check.
 
 Accounts are optional. Guest practice and the existing `#/login` room join flow
 remain available. `#/account` handles account access; `#/history` shows private

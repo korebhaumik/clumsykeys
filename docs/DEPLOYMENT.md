@@ -35,7 +35,14 @@ Inspect function logs for **Daily health check**, its UTC timestamp and flags.
 | backend | Express /health returns ok |
 | database | Express /api/health/database completes a limited Supabase read |
 | auth | Public Auth settings return a boolean disable_signup field |
+| leaderboardReachable | The public solo leaderboard responds with HTTP 200 |
+| leaderboard | Page one of the all-time English 30-second board has a positive total and a matching first-place score with finite non-negative WPM |
 | multiplayer | A guest Socket.IO connection over WebSocket opens and then disconnects |
+
+Both leaderboard flags come from one anonymous request. If only leaderboard
+fails, inspect the default board for missing or malformed results. An empty
+board intentionally fails, even on a new installation. No scores are seeded
+or logged. If both flags fail, check the API status and backend connectivity.
 
 Checks run concurrently with 12-second deadlines. Any failure returns 503,
 otherwise 200. No automatic application retry or notification is configured.
