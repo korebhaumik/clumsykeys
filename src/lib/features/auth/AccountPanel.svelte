@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { isAuthError } from "@supabase/supabase-js";
+	import { tick } from "svelte";
 	import { account, authRedirect } from "../../state/account.store";
 	import { supabase } from "../../services/supabase";
 	import { displayName as publicName } from "./display-name";
@@ -7,9 +9,16 @@
 	import ArrowRightIcon from "../../components/icons/ArrowRightIcon.svelte";
 	import MailIcon from "../../components/icons/MailIcon.svelte";
 	import LockIcon from "../../components/icons/LockIcon.svelte";
+	const formTitles = {
+		signin: "Welcome back.", signup: "Make it your own.", reset: "Forgot your password?", resend: "Request a confirmation email.",
+	};
+	const submitLabels = {
+		signin: "Sign in to account", signup: "Register", reset: "Send reset link", resend: "Send confirmation email",
+	};
 	const fieldId = $props.id();
-	let mode = $state<"signin" | "signup" | "reset">("signin");
+	let mode = $state<keyof typeof formTitles>("signin");
 	let email = $state("");
+	let emailInput = $state<HTMLInputElement>();
 	let password = $state("");
 	let displayName = $state("");
 	let busy = $state(false);
@@ -18,6 +27,7 @@
 	let passwordVisible = $state(false);
 	let githubPending = $state(false);
 	let signedIn = $derived(!!$account.session && !$account.recovering);
+	let emailOnly = $derived(mode === "reset" || mode === "resend");
 	let profileName = $derived(publicName($account.session?.user.user_metadata) || "Welcome back");
 
 	async function signInWithGithub() {
@@ -33,6 +43,7 @@
 	async function submit() {
 		if (!supabase || busy) return;
 		busy = true; message = ""; error = "";
+		if ($account.error) account.update(state => ({ ...state, error: "" }));
 		try {
 			if ($account.recovering) {
 				const result = await supabase.auth.updateUser({ password });
@@ -48,12 +59,28 @@
 				const result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: authRedirect(true) });
 				if (result.error) throw result.error;
 				message = "If an account exists, a reset link is on its way. Open it in this browser.";
+			} else if (mode === "resend") {
+				const result = await supabase.auth.resend({ type: "signup", email: email.trim(),
+					options: { emailRedirectTo: authRedirect() } });
+				if (result.error) throw result.error;
+				message = "If your account still needs verification, a new link is on its way. Open it in this browser.";
 			} else {
 				const result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
 				if (result.error) throw result.error;
 			}
 			password = "";
-		} catch (cause) { error = cause instanceof Error ? cause.message : "Account request failed. Please retry."; }
+		} catch (cause) {
+			if (mode === "signin" && !$account.recovering && isAuthError(cause) && cause.code === "email_not_confirmed") {
+				account.update(state => ({ ...state, canResendConfirmation: true }));
+				error = "Confirm your email before signing in. You can request a new confirmation email below.";
+			} else if (mode === "resend") {
+				error = isAuthError(cause) && cause.status === 429
+					? "Wait a moment before requesting another confirmation email."
+					: "Could not request a confirmation email. Please try again.";
+			} else {
+				error = cause instanceof Error ? cause.message : "Account request failed. Please retry.";
+			}
+		}
 		finally { busy = false; }
 	}
 	async function signOut() {
@@ -66,7 +93,12 @@
 		} catch (cause) { error = cause instanceof Error ? cause.message : "Could not sign out. Please retry."; }
 		finally { busy = false; }
 	}
-	function changeMode(next: typeof mode) { mode = next; password = ""; passwordVisible = false; error = ""; message = ""; }
+	function changeMode(next: typeof mode) {
+		const focusEmail = mode === "resend" || next === "resend";
+		mode = next; password = ""; passwordVisible = false; error = ""; message = "";
+		if (next === "resend") account.update(state => ({ ...state, error: "" }));
+		if (focusEmail) void tick().then(() => emailInput?.focus());
+	}
 </script>
 
 {#snippet notices()}
@@ -98,15 +130,15 @@
 				{:else if !$account.ready}
 					<p role="status">Restoring your session…</p>
 				{:else}
-					{#if !$account.recovering && mode !== "reset"}
+					{#if !$account.recovering && !emailOnly}
 						<div class="auth-switch" role="group" aria-label="Account access">
 							<button tabindex="0" disabled={busy} aria-pressed={mode === "signin"} onclick={() => changeMode("signin")}>Sign in</button>
 							<button tabindex="0" disabled={busy} aria-pressed={mode === "signup"} onclick={() => changeMode("signup")}>Create account</button>
 						</div>
 					{/if}
-					<div class="form-heading"><h2>{$account.recovering ? "Choose a new password." : mode === "reset" ? "Forgot your password?" : mode === "signup" ? "Make it your own." : "Welcome back."}</h2>{#if $account.recovering || mode === "reset"}<p class="form-copy">{$account.recovering ? "Choose a strong password for a fresh start." : "We'll send you a link to reset it."}</p>{/if}</div>
+					<div class="form-heading"><h2>{$account.recovering ? "Choose a new password." : formTitles[mode]}</h2>{#if $account.recovering || mode === "reset"}<p class="form-copy">{$account.recovering ? "Choose a strong password for a fresh start." : "We'll send you a link to reset it."}</p>{/if}</div>
 					{@render notices()}
-					{#if !$account.recovering && mode !== "reset"}
+					{#if !$account.recovering && !emailOnly}
 						<button tabindex="0" class="github-button" type="button" disabled={busy} onclick={signInWithGithub}><GithubIcon /><span>{githubPending ? "Connecting to GitHub…" : "Continue with GitHub"}</span></button>
 						<div class="auth-divider"><span>or continue with email</span></div>
 					{/if}
@@ -115,13 +147,16 @@
 							<label class="field">Display name<input tabindex="0" disabled={busy} required maxlength="50" autocomplete="nickname" placeholder="What should we call you?" bind:value={displayName} /></label>
 						{/if}
 						{#if !$account.recovering}
-							<div class="field"><label for={`${fieldId}-email`}>Email</label><div class="input-shell focus-field"><MailIcon /><input tabindex="0" id={`${fieldId}-email`} disabled={busy} required type="email" autocomplete="email" placeholder="you@example.com" bind:value={email} /></div></div>
+							<div class="field"><label for={`${fieldId}-email`}>Email</label><div class="input-shell focus-field"><MailIcon /><input tabindex="0" id={`${fieldId}-email`} disabled={busy} required type="email" autocomplete="email" placeholder="you@example.com" bind:this={emailInput} bind:value={email} /></div></div>
 						{/if}
-						{#if mode !== "reset" || $account.recovering}
+						{#if !emailOnly || $account.recovering}
 							<div class="field"><div class="field-label"><label for={`${fieldId}-password`}>{$account.recovering ? "New password" : "Password"}</label>{#if mode === "signin" && !$account.recovering}<button tabindex="0" class="text-action forgot-password" type="button" disabled={busy} onclick={() => changeMode("reset")}>Forgot password?</button>{/if}</div><div class="input-shell focus-field"><LockIcon /><input tabindex="0" id={`${fieldId}-password`} disabled={busy} required type={passwordVisible ? "text" : "password"} minlength={mode === "signup" || $account.recovering ? 8 : 1} autocomplete={mode === "signup" || $account.recovering ? "new-password" : "current-password"} placeholder={mode === "signup" || $account.recovering ? "At least 8 characters" : "Enter your password"} bind:value={password} /><button tabindex="0" class="password-toggle" type="button" disabled={busy} aria-label={passwordVisible ? "Hide password" : "Show password"} aria-pressed={passwordVisible} onclick={() => { passwordVisible = !passwordVisible; }}>{passwordVisible ? "Hide" : "Show"}</button></div></div>
 						{/if}
-						<button tabindex="0" class="button button-primary submit-button" type="submit" disabled={busy}><span>{busy ? "Please wait…" : $account.recovering ? "Update password" : mode === "signup" ? "Register" : mode === "reset" ? "Send reset link" : "Sign in to account"}</span><ArrowRightIcon /></button>
+						<button tabindex="0" class="button button-primary submit-button" type="submit" disabled={busy}><span>{busy ? "Please wait…" : $account.recovering ? "Update password" : submitLabels[mode]}</span><ArrowRightIcon /></button>
 					</form>
+					{#if !$account.recovering && mode === "signin" && $account.canResendConfirmation}
+						<button type="button" tabindex="0" class="text-action back-to-signin" disabled={busy} onclick={() => changeMode("resend")}>Request a new confirmation email</button>
+					{/if}
 					{#if !$account.recovering && mode !== "signin"}<button tabindex="0" class="text-action back-to-signin" disabled={busy} onclick={() => changeMode("signin")}>Back to sign in</button>{/if}
 				{/if}
 			</div>

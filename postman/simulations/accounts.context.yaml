@@ -86,6 +86,13 @@ assumptions:
     verification: Browser PKCE confirmation/recovery flows passed against the local fixture. Hosted local callback URLs were applied and checked with email confirmation still enabled. Hosted email delivery remains a deployment check.
     source: tests/e2e/accounts.spec.ts; docs/SUPABASE.md
     updated_at: "2026-11-13"
+  - id: signup-confirmation-resend
+    status: supported
+    claim: For a pending signup, Supabase Auth accepts a resend request with a new PKCE challenge and the browser that requested it can exchange the replacement email link for a session.
+    reason: The SDK sent a fresh challenge through the account form and the replacement email completed signup against real local Auth with confirmations enabled.
+    verification: On 2026-11-26 (signup-recovery-working-tree), Chrome opened the replacement email captured by local Mailpit and landed signed in. Playwright also inspected the SDK request to the existing loopback fixture and verified the modeled callback in Chrome and WebKit. Hosted delivery and redirect settings remain unverified.
+    source: src/lib/features/auth/AccountPanel.svelte; tests/e2e/signup-callback.spec.ts; postman/mocks/supabase/default.cjs; https://supabase.com/docs/reference/javascript/auth-resend
+    updated_at: "2026-11-26"
   - id: hosted-account-persistence
     status: supported
     claim: The configured hosted project accepts the real account and practice persistence paths with owner isolation under the applied schema.
@@ -116,6 +123,10 @@ assumptions:
     updated_at: "2026-11-14"
 
 fingerprints:
+  - id: signup-recovery-working-tree
+    date: "2026-11-26"
+    commit: e18807d8cfc0736ad7063bac9ea0495249c1d8c8 (working tree with CLU-17 changes)
+    cli: Node 24.11.1, Supabase CLI 3.1.0, Playwright 1.65.0. Playwright used the existing direct HTTP fixture without the Postman CLI.
   - id: category-pb-working-tree
     date: "2026-11-17"
     commit: 4b4095a985df89ac06a0ade66b216d80929ed1be (dirty working tree with preserved interactive-UI work and category-specific PB changes)

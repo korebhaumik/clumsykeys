@@ -86,8 +86,10 @@ when account identity changes.
 | `#/terms` | Terms of service. |
 | `#/privacy` | Privacy policy and data ownership. |
 
-Auth returns to the root with `auth_action` and PKCE query parameters, then moves
-to the account route. Hash navigation does not require a server catch-all rewrite.
+Auth returns to the root with `auth_action` and a PKCE code or provider error.
+Startup processes the callback, removes auth parameters, and moves to the
+account route. Signup confirmation failures offer password sign-in or a new
+confirmation email. Hash navigation does not require a server catch-all rewrite.
 The router renders one persistent header outside keyed route content; practice
 layouts share active-test visibility through a shell-scoped Svelte context.
 Route changes update the header mode and replace/fade only the content. The

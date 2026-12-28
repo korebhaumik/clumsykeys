@@ -68,6 +68,22 @@ Leaving both backend Supabase variables and both frontend Supabase variables
 unset provides guest-only operation. A partially configured backend fails with
 an actionable startup error. Keep all `.env` files out of source control.
 
+### Signup confirmation recovery
+
+Open the confirmation email in the browser profile and on the frontend origin
+where signup began. Supabase verifies the email before Clumsy Keys exchanges
+the PKCE code for a browser session. If automatic sign-in fails after verification,
+sign in with the account password. If the email still needs verification,
+choose **Request a new confirmation email** on the account page, then open the
+new link in the browser that requested it.
+
+To verify a deployment, register a disposable account with an approved test
+inbox, follow the delivered link, and confirm that `#/account` opens signed in.
+For a failed callback, compare the actual return origin with the signup origin
+and review the Supabase Auth error code, Site URL, redirect allowlist, and signup
+template. Keep full confirmation links and authorization codes out of reports.
+The default Playwright suite uses a local Auth fixture.
+
 ## Migration inventory
 
 Apply all nine versioned migrations in order. `npm run db:plan` shows pending
