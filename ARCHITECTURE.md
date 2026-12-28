@@ -271,11 +271,13 @@ compilation emits both backend and shared trees under `backend/build`; the serve
 entry is `backend/build/backend/src/app.js`. Docker uses repository-root context
 and copies `shared` before compiling and assembling production dependencies.
 
-Vercel publishes frontend `dist`; Northflank runs the long-lived backend with
+Vercel serves frontend `dist` and runs [the daily health function](api/cron/health.ts).
+The function checks Express liveness, a guest Socket.IO connection, public
+Supabase Auth settings and the Express database probe. Only Express uses the
+privileged Data API client. Northflank runs the long-lived backend with
 HTTP/WebSocket support. Keep one replica until shared room coordination is
 designed. Supabase does not provide live-room recovery or horizontal coordination.
-The deployment workflow is currently disabled; see
-[DEPLOYMENT.md](docs/DEPLOYMENT.md) before releasing or changing that policy.
+See [DEPLOYMENT.md](docs/DEPLOYMENT.md) for automatic backend releases and cron configuration.
 
 Tests distinguish pure calculations, real local HTTP/Socket.IO, a modeled
 Supabase HTTP dependency, real local SQL/Auth/Data API, browser behavior, and

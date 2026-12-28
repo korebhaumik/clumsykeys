@@ -12,6 +12,7 @@ import type { LeaderboardFilters, LeaderboardPage } from "./leaderboard.contract
 
 type Identity = { id: string; expiresAt: number };
 export type Persistence = {
+	checkDatabase(): Promise<boolean>;
 	leaderboard(filters: LeaderboardFilters, viewer: string | null): Promise<LeaderboardPage>;
 	verify(token: string): Promise<Identity>;
 	account(userId: string): Promise<AccountData>;
@@ -38,6 +39,11 @@ export function createSupabasePersistence(config: { url: string; secret: string 
 				: error.code === "23505" ? "Result identity conflict." : "Database unavailable. Please retry.");
 	}
 	return {
+		async checkDatabase() {
+			const { data, error } = await client.from("profiles").select("handle").limit(1).retry(false);
+			return !error && Array.isArray(data) && (data.length === 0 ||
+				(data.length === 1 && (data[0]?.handle === null || typeof data[0]?.handle === "string")));
+		},
 		async leaderboard(filters, viewer) {
 			const { data, error } = await client.rpc("read_solo_leaderboard", { p_filters: filters, p_viewer: viewer ?? undefined });
 			check(error); return data as unknown as LeaderboardPage;
