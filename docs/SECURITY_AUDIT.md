@@ -740,6 +740,16 @@ covers hosting controls; [SUPABASE.md](SUPABASE.md) covers schema and Auth setup
 
 ## Current dependency advisories
 
+On **28 December 2026**, the production audit reported zero advisories.
+Engine.IO 6.6.13 addresses the [upgrade error](https://github.com/advisories/GHSA-v775-f652-7rv6)
+and [memory exhaustion](https://github.com/advisories/GHSA-c8pq-854x-25q2)
+advisories. Engine.IO client 6.6.9, Engine.IO server and Socket.IO adapter
+2.5.9 all resolve [ws](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)
+8.23.4. The workspace audit also covers development tooling, including
+separate findings in Vite and cross-spawn.
+
+### Previous audit snapshot
+
 On **18 November 2026**, `pnpm audit --json` reported **0 critical, 1 high,
 1 moderate and 0 low**. Both findings are in development tooling.
 `pnpm audit --prod --json`
