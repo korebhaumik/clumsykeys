@@ -1151,7 +1151,7 @@
           "Operations"
         ],
         "summary": "Run the daily service checks",
-        "description": "Vercel only. Requires the cron bearer token. Checks Express liveness, database access, public Auth settings and a guest Socket.IO WebSocket connection concurrently with a 12 second deadline per check. Logs only check results and time. No job-level retry.",
+        "description": "Vercel only. Requires the cron bearer token. Checks Express liveness, database access, public Auth settings, the default all-time English 30-second solo leaderboard and a guest Socket.IO WebSocket connection concurrently with a 12 second deadline per check. Logs only check results and time. No job-level retry.",
         "security": [
           {
             "cronBearer": []
@@ -2966,7 +2966,9 @@
               "backend",
               "database",
               "auth",
-              "multiplayer"
+              "multiplayer",
+              "leaderboardReachable",
+              "leaderboard"
             ],
             "properties": {
               "backend": {
@@ -2977,6 +2979,14 @@
               },
               "auth": {
                 "type": "boolean"
+              },
+              "leaderboardReachable": {
+                "type": "boolean",
+                "description": "The public solo leaderboard returned HTTP 200."
+              },
+              "leaderboard": {
+                "type": "boolean",
+                "description": "Page one has a positive total and a matching first-place score with finite non-negative WPM. Empty and malformed boards fail even on HTTP 200."
               },
               "multiplayer": {
                 "type": "boolean"

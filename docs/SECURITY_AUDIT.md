@@ -3,7 +3,8 @@
 ### Daily monitoring scope
 
 The Vercel function requires a server-only cron bearer credential and never
-forwards it. It logs only booleans and a timestamp. The public Express database
+forwards it. It logs only booleans and a timestamp. The solo leaderboard
+probe uses anonymous access and discards the returned scores after validation. The public Express database
 probe shares the API IP quota, bypasses caching and returns no profile values
 or upstream error details. As with public rankings, callers can initiate
 database reads within that quota. Local tests cover rejected cron calls,

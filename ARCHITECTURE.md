@@ -275,7 +275,7 @@ and copies `shared` before compiling and assembling production dependencies.
 
 Vercel serves frontend `dist` and runs [the daily health function](api/cron/health.ts).
 The function checks Express liveness, a guest Socket.IO connection, public
-Supabase Auth settings and the Express database probe. Only Express uses the
+Supabase Auth settings, the default public solo board and the Express database probe. Only Express uses the
 privileged Data API client. Northflank runs the long-lived backend with
 HTTP/WebSocket support. Keep one replica until shared room coordination is
 designed. Supabase does not provide live-room recovery or horizontal coordination.
