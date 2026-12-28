@@ -15,12 +15,40 @@ The backend uses a two-workflow pipeline:
 
 Northflank runs the image built in CI; it does not rebuild the Git repository. Frontend-only changes do not trigger this pipeline. Manual builds from other branches publish images but do not automatically deploy them.
 
+## Daily health check
+
+Deploy the Express changes to Northflank and the repository root to Vercel.
+Set a random **CRON_SECRET** of at least 32 random bytes encoded as hex as a
+sensitive Vercel production variable. Never prefix it with VITE_. Ensure the
+three VITE_ variables below are available at runtime too. Guest-only forks
+should remove the crons entry if they do not want account health monitoring.
+
+[Vercel Cron](https://vercel.com/docs/cron-jobs/manage-cron-jobs) calls
+`GET /api/cron/health` on production daily at `0 6 * * *` (06:00 UTC,
+potentially later within the hour). Missing or wrong bearer credentials return
+401. Use the project's Cron Jobs **Run** action or
+`vercel crons run /api/cron/health --project clumsykeys` to verify after release.
+Inspect function logs for **Daily health check**, its UTC timestamp and flags.
+
+| Flag | What passes |
+| --- | --- |
+| backend | Express /health returns ok |
+| database | Express /api/health/database completes a limited Supabase read |
+| auth | Public Auth settings return a boolean disable_signup field |
+| multiplayer | A guest Socket.IO connection over WebSocket opens and then disconnects |
+
+Checks run concurrently with 12-second deadlines. Any failure returns 503,
+otherwise 200. No automatic application retry or notification is configured.
+A missing run produces no report. Review Vercel logs and check failed services
+individually. This does not exercise sign-in, writes, browser CORS, a full race
+or migration parity. Keep Northflank liveness on /health.
+
 ## Frontend: Vercel
 
 Import the repository as a Vercel project with the **repository root** as its
 Root Directory. Select **Node.js 24.x** in Build and Deployment settings. The
 checked-in `vercel.json` selects Vite, pins the install command to pnpm 12.18.0,
-builds with `npm run build`, and publishes only `dist`. The explicit pnpm version
+builds with `npm run build`, and publishes `dist` plus the health function. The explicit pnpm version
 matters: this repository uses pnpm 12's multi-document lockfile, while Vercel's
 lockfile-version detection can select pnpm 9 or 10. Do not override the install
 command with an unpinned `pnpm install`.
@@ -44,7 +72,7 @@ project. Changing a `VITE_` variable requires a new frontend build.
 The app uses **hash routes** (`/#/about`, `/#/login`, etc.), so it does not need a
 catch-all SPA rewrite. Account callbacks use the root URL with an `auth_action`
 query parameter and also work without a rewrite. The backend runs on Northflank;
-Vercel does not need API functions or a WebSocket proxy for this configuration.
+Vercel runs the daily check separately and does not proxy gameplay traffic.
 
 Add the exact Vercel production origin and any explicitly supported preview
 origins to Northflank's `FRONTEND_ORIGINS`. Preview deployments are not implicitly

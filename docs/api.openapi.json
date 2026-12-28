@@ -3,7 +3,7 @@
   "info": {
     "title": "Clumsy Keys API",
     "version": "1.0.0",
-    "description": "Complete first-party HTTP API plus a documented x-socketio event contract. HTTP paths are registered by http.ts, account.http.ts and leaderboard.http.ts; Socket.IO transport is not a collection of REST endpoints. Supabase Auth/Data API and the local test fixture are external dependencies, not application endpoints. Account identity comes only from verified bearer tokens. API JSON bodies are limited to 1 MiB. All app HTTP responses are no-store. /api and /rooms share 240 requests/minute per transport IP; authenticated writes additionally share 30/minute per verified account; 429 has Retry-After. /health is exempt. Unknown application routes return 404. See SECURITY_AUDIT.md for trust limits and DEPLOYMENT.md for HTTPS origins and service setup."
+    "description": "Complete first-party HTTP API plus a documented x-socketio event contract. Backend HTTP paths are registered by http.ts, account.http.ts and leaderboard.http.ts; Socket.IO transport is not a collection of REST endpoints. Supabase Auth/Data API and the local test fixture are external dependencies, not application endpoints. Account identity comes only from verified bearer tokens. API JSON bodies are limited to 1 MiB. All app HTTP responses are no-store. On Express, /api and /rooms share 240 requests/minute per transport IP; authenticated writes additionally share 30/minute per verified account; 429 has Retry-After. /health is exempt. Unknown application routes return 404. See SECURITY_AUDIT.md for trust limits and DEPLOYMENT.md for HTTPS origins and service setup."
   },
   "servers": [
     {
@@ -1089,6 +1089,114 @@
           }
         }
       }
+    },
+    "/api/health/database": {
+      "get": {
+        "operationId": "getDatabaseHealth",
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Check database access",
+        "description": "Public, rate limited. Reads at most one profiles.handle through the server Data API client. Empty tables pass. No row values or provider errors are returned.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Database reachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "description": "Missing configuration, invalid projection or failed read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cron/health": {
+      "get": {
+        "operationId": "runDailyHealth",
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Run the daily service checks",
+        "description": "Vercel only. Requires the cron bearer token. Checks Express liveness, database access, public Auth settings and a guest Socket.IO WebSocket connection concurrently with a 12 second deadline per check. Logs only check results and time. No job-level retry.",
+        "security": [
+          {
+            "cronBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "All checks passed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyHealth"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or incorrect cron secret"
+          },
+          "405": {
+            "description": "Only GET is supported"
+          },
+          "503": {
+            "description": "One or more checks failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyHealth"
+                }
+              }
+            }
+          }
+        }
+      },
+      "servers": [
+        {
+          "url": "https://{host}",
+          "variables": {
+            "host": {
+              "default": "example.com",
+              "description": "Vercel production hostname"
+            }
+          }
+        }
+      ]
     }
   },
   "components": {
@@ -1098,6 +1206,11 @@
         "scheme": "bearer",
         "bearerFormat": "Supabase access token",
         "description": "User access token verified through Supabase Auth; never use a publishable API key or server secret as the bearer identity."
+      },
+      "cronBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Vercel CRON_SECRET, separate from account tokens."
       }
     },
     "responses": {
@@ -2831,6 +2944,48 @@
           "score",
           "place"
         ]
+      },
+      "DailyHealth": {
+        "type": "object",
+        "required": [
+          "ok",
+          "checkedAt",
+          "checks"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checks": {
+            "type": "object",
+            "required": [
+              "backend",
+              "database",
+              "auth",
+              "multiplayer"
+            ],
+            "properties": {
+              "backend": {
+                "type": "boolean"
+              },
+              "database": {
+                "type": "boolean"
+              },
+              "auth": {
+                "type": "boolean"
+              },
+              "multiplayer": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
       }
     }
   },

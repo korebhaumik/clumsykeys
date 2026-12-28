@@ -1,5 +1,16 @@
 # Security audit
 
+### Daily monitoring scope
+
+The Vercel function requires a server-only cron bearer credential and never
+forwards it. It logs only booleans and a timestamp. The public Express database
+probe shares the API IP quota, bypasses caching and returns no profile values
+or upstream error details. As with public rankings, callers can initiate
+database reads within that quota. Local tests cover rejected cron calls,
+bounded reads, malformed and unavailable data, guest liveness and WebSocket
+connectivity using a modeled Supabase HTTP service. These tests do not verify
+hosted policies, schema currency or alert delivery.
+
 Full security review: **14 November 2026**, source baseline `22ab661` plus that
 review’s working-tree changes. Focused history UI verification: **14 November
 2026**, baseline `63c504d` plus the history redesign, chart colors, archived

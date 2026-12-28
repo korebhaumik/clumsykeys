@@ -7,6 +7,10 @@ import { parsePracticeCategory } from "./practice-category.contract";
 export function registerAccountRoutes(app: Express, persistence?: Persistence) {
 	const writes = createRateLimit(30, 60_000);
 	app.get("/api/status", (_req, res) => res.json({ accounts: !!persistence }));
+	app.get("/api/health/database", async (_req, res) => {
+		const ok = persistence ? await persistence.checkDatabase().catch(() => false) : false;
+		res.status(ok ? 200 : 503).json({ ok });
+	});
 	function route(handler: (req: Request, res: Response, userId: string, db: Persistence) => Promise<unknown>) {
 		return async (req: Request, res: Response) => {
 			res.set("Cache-Control", "no-store");
